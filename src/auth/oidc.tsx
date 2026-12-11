@@ -15,8 +15,9 @@ const oidcConfig: AuthProviderProps = {
 	post_logout_redirect_uri: `${window.location.origin}/`,
 	scope: "openid",
 	// Das Token braucht die App für connect und für die Pflege-Endpunkte (E6, Bearer); sonst arbeitet sie mit dem
-	// Legacy-Token. Ein abgelaufenes Token erneuert usePflege bei Bedarf (signinSilent).
-	automaticSilentRenew: false,
+	// Legacy-Token. Erneuerung im Hintergrund kurz vor Ablauf über das Refresh-Token: hält die Keycloak-Sitzung am
+	// Leben, solange der Tab offen ist (sonst endet sie nach 30 min ohne Klick, SSO Session Idle) – bis SSO Session Max.
+	automaticSilentRenew: true,
 	// code/state aus der Adresse entfernen, damit ein Neuladen nicht erneut einlöst
 	onSigninCallback: () => window.history.replaceState({}, document.title, window.location.pathname),
 };

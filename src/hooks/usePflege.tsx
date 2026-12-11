@@ -7,7 +7,8 @@ import {ermittleRollen, Rollen} from "../auth/rollen";
 
 export interface Pflege {
 	rollen: Rollen;
-	/** Pflege-API mit gültigem Access-Token; erneuert ein abgelaufenes Token still, wirft ohne Keycloak-Sitzung */
+	/** Pflege-API mit gültigem Access-Token; erneuert ein abgelaufenes Token still. Ohne Keycloak-Sitzung geht es zur
+	 * Anmeldung (zurück auf die aktuelle Seite) und der Aufruf wirft. */
 	api(): Promise<PflegeApi>;
 }
 
@@ -25,6 +26,11 @@ export const usePflege = (): Pflege => {
 				aktuell = await oidc.signinSilent().catch(() => null);
 			}
 			if (!aktuell || aktuell.expired || !aktuell.access_token) {
+				if (oidc) {
+					const hier = window.location.pathname + window.location.search;
+					await oidc.removeUser().catch(() => undefined);
+					await oidc.signinRedirect({state: hier}).catch(() => undefined);
+				}
 				throw new PflegeFehler(401, "Für die Pflege bitte ab- und neu anmelden (Keycloak-Sitzung fehlt oder ist abgelaufen)");
 			}
 			return pflegeApi(aktuell.access_token);

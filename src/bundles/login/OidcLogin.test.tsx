@@ -48,3 +48,14 @@ test("Konto ohne Nutzer bei dj-junkies: Fehlermeldung statt Anmeldung", async ()
 	expect(await screen.findByText(/keinen Nutzer bei dj-junkies/)).toBeInTheDocument();
 	expect(localStorage.getItem("user")).toBeNull();
 });
+
+test("abgelaufene Hintergrund-Erneuerung ist kein Anmeldefehler: es geht neu zu Keycloak", async () => {
+	const signinRedirect = vi.fn().mockResolvedValue(undefined);
+	auth.current = {
+		isLoading: false, user: {access_token: "alt", expired: true},
+		error: {source: "renewSilent", message: "Session not active"}, signinRedirect,
+	};
+	zeige({from: {pathname: "/filter/7"}});
+	await waitFor(() => expect(signinRedirect).toHaveBeenCalledWith({state: "/filter/7"}));
+	expect(screen.queryByText(/Anmeldung fehlgeschlagen/)).not.toBeInTheDocument();
+});

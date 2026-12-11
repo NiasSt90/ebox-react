@@ -23,7 +23,8 @@ const OidcLogin = () => {
 		if (auth.isLoading || auth.activeNavigator || fehler !== null || laeuft.current) {
 			return;
 		}
-		if (auth.error) {
+		// Fehler der Hintergrund-Erneuerung (Keycloak-Sitzung abgelaufen) ist hier kein Anmeldefehler: neu anmelden
+		if (auth.error && auth.error.source !== "renewSilent") {
 			setFehler(auth.error.message);
 			return;
 		}
