@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useAtom, useSetAtom} from "jotai";
 import {toolbarSearchInputAtom, toolbarSuchePlatzhalterAtom} from "../context/atoms";
 import {EBoxSet} from "./types";
@@ -24,30 +24,58 @@ export function useToolbarSuche(platzhalter: string): string {
 }
 
 /**
- * Seitenweise geladene Set-Liste mit Suche: neue Suche oder neuer Schlüssel (z. B. djid) beginnt wieder bei Seite 0.
+ * Seitenweise geladene Set-Liste mit Suche: neue Suche oder neuer Schlüssel (z. B. djid) leert die Liste sofort und
+ * beginnt bei Seite 0. Jede Antwort landet an ihrem Platz; Antworten einer früheren Suche werden verworfen. Die nächste
+ * Seite wird erst angefordert, wenn alle bisherigen da sind (der Waypoint am Listenende meldet sich sonst sofort, solange
+ * die alte Liste noch steht).
  *
  * @param laden lädt eine Seite; liefert sie [] oder nichts, ist die Liste zu Ende
  */
 export function useSuchListe(laden: (s: string, page: number) => Promise<EBoxSet[] | undefined>, s: string, schluessel?: unknown) {
-	const [abfrage, setAbfrage] = useState({s, page: 0, schluessel});
-	const [sets, setSets] = useState<EBoxSet[]>([]);
+	const [abfrage, setAbfrage] = useState({s, schluessel, seiten: 1});
+	const [seiten, setSeiten] = useState<(EBoxSet[] | undefined)[]>([]);
+	const aktuell = useRef(abfrage);
+	const geladen = useRef(0);
+
+	if (abfrage.s !== s || abfrage.schluessel !== schluessel) {
+		// neue Suche: im selben Render umstellen, damit nichts von der alten Liste stehen bleibt
+		const neu = {s, schluessel, seiten: 1};
+		aktuell.current = neu;
+		geladen.current = 0;
+		setAbfrage(neu);
+		setSeiten([]);
+	}
+
 	useEffect(() => {
-		setAbfrage(a => a.s === s && a.schluessel === schluessel ? a : {s, page: 0, schluessel});
-	}, [s, schluessel]);
-	useEffect(() => {
-		let aktuell = true;
-		laden(abfrage.s, abfrage.page).then(neu => {
-			if (aktuell) {
-				setSets(alt => abfrage.page === 0 ? (neu ?? []) : [...alt, ...(neu ?? [])]);
+		const meine = abfrage;
+		const seite = abfrage.seiten - 1;
+		laden(meine.s, seite).then(neu => {
+			if (aktuell.current.s !== meine.s || aktuell.current.schluessel !== meine.schluessel) {
+				return;
 			}
+			geladen.current = Math.max(geladen.current, seite + 1);
+			setSeiten(alt => {
+				const kopie = [...alt];
+				kopie[seite] = neu ?? [];
+				return kopie;
+			});
 		});
-		return () => {
-			aktuell = false;
-		};
 		// laden ist je Render neu; die Abfrage bestimmt, wann geladen wird
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [abfrage]);
-	return {sets, weiter: () => setAbfrage(a => ({...a, page: a.page + 1}))};
+
+	const sets = seiten.flatMap(seite => seite ?? []);
+	const weiter = () => {
+		const vollstaendig = seiten.length === abfrage.seiten && seiten.every(seite => seite !== undefined);
+		if (vollstaendig && (seiten[seiten.length - 1]?.length ?? 0) > 0) {
+			setAbfrage(a => {
+				const naechste = {...a, seiten: a.seiten + 1};
+				aktuell.current = naechste;
+				return naechste;
+			});
+		}
+	};
+	return {sets, weiter};
 }
 
 /** Suche im Browser über eine schon vollständig geladene Liste (Titel enthält alle Wörter, ohne Groß/klein). */

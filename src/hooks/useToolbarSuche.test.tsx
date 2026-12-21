@@ -39,3 +39,26 @@ test("neue Suche beginnt wieder bei Seite 0", async () => {
 	expect(laden).toHaveBeenLastCalledWith("abc", 0);
 	expect(laden).toHaveBeenCalledTimes(3);
 });
+
+test("Antwort von Seite 0 geht nicht verloren, wenn das Listenende sofort weiter meldet", async () => {
+	let loesen: ((sets: EBoxSet[]) => void)[] = [];
+	const laden = vi.fn(() => new Promise<EBoxSet[]>(r => loesen.push(r)));
+	const wrapper = ({children}: {children: ReactNode}) => <Provider>{children}</Provider>;
+	const {result, rerender} = renderHook(({s}) => useSuchListe(laden, s), {initialProps: {s: ""}, wrapper});
+	act(() => loesen[0]([set(1, "alt a"), set(2, "alt b")]));
+	await waitFor(() => expect(result.current.sets).toHaveLength(2));
+
+	loesen = [];
+	rerender({s: "neu"});
+	expect(result.current.sets).toEqual([]);
+	act(() => result.current.weiter());
+	expect(laden).toHaveBeenCalledTimes(2);
+	act(() => loesen[0]([set(5, "neu x")]));
+	await waitFor(() => expect(result.current.sets.map(x => x.nid)).toEqual([5]));
+	act(() => result.current.weiter());
+	expect(laden).toHaveBeenLastCalledWith("neu", 1);
+	act(() => loesen[1]([]));
+	await waitFor(() => expect(laden).toHaveBeenCalledTimes(3));
+	act(() => result.current.weiter());
+	expect(laden).toHaveBeenCalledTimes(3);
+});
