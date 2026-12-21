@@ -11,7 +11,7 @@ interface Props {
 	aktion?: ReactNode;
 }
 
-/** Kopf der Artist-Seite: Bild, Name, Land, Bio und ähnliche Artists. */
+/** Kopf der Artist-Seite: Bild, Name, Land, Bio, Genres und ähnliche Artists. */
 export const ArtistKopf = ({artist, aehnliche, aktion}: Props) =>
 	<Card sx={{display: "flex", flexDirection: {xs: "column", sm: "row"}, maxWidth: 900, mx: "auto"}} data-testid="artist-kopf">
 		<CardMedia component="img" image={artist.artwork.extralarge ?? artist.artwork.large} alt={artist.name}
@@ -22,6 +22,12 @@ export const ArtistKopf = ({artist, aehnliche, aktion}: Props) =>
 			</Typography>
 			{aktion}
 			{artist.bio && <Typography variant="body2" sx={{whiteSpace: "pre-line", mt: 1}}>{artist.bio}</Typography>}
+			{(artist.genres?.length ?? 0) > 0 && <Box sx={{mt: 2}}>
+				<Typography variant="subtitle2" component="h2" gutterBottom>Genres</Typography>
+				<Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: "wrap"}} data-testid="artist-genres">
+					{artist.genres!.map(g => <Chip key={g.tid} label={g.name} size="small" variant="outlined"/>)}
+				</Stack>
+			</Box>}
 			{aehnliche.length > 0 && <Box sx={{mt: 2}}>
 				<Typography variant="subtitle2" component="h2" gutterBottom>Ähnliche Artists</Typography>
 				<Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: "wrap"}} data-testid="aehnliche">

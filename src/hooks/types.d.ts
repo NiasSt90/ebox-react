@@ -74,6 +74,8 @@ export interface EBoxArtist {
     country?: string;
     /** ähnliche Artists (nids) laut last.fm, bester Treffer zuerst */
     similar?: number[];
+    /** Genres des Artists (taxonomy aus artistinfo) */
+    genres?: EBoxGenre[];
     artwork: {[size in ArtistImageSizes]?: string}
 }
 

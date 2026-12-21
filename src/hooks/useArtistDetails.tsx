@@ -36,6 +36,11 @@ export const artistAusInfo = (artistInfo: any): EBoxArtist | null => {
 	if (artistInfo.country) {
 		data.country = artistInfo.country;
 	}
+	// taxonomy: Objekt tid -> Term, leer als []; Artists haben nur das Vokabular Genres
+	const terme = artistInfo["taxonomy"] && typeof artistInfo["taxonomy"] === "object" ? Object.values(artistInfo["taxonomy"]) : [];
+	if (terme.length > 0) {
+		data.genres = terme.map((t: any) => ({tid: Number(t.tid), name: String(t.name)}));
+	}
 	if (Array.isArray(artistInfo["similar_artists"])) {
 		data.similar = artistInfo["similar_artists"].map((a: any) => Number(a.nid)).filter((nid: number) => nid > 0);
 	}
