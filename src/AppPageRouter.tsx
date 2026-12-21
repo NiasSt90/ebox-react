@@ -8,6 +8,7 @@ import {RequireAuth} from "./bundles/common/RequireAuth";
 import {SetCardListContainer} from "./bundles/filter/SetCardListContainer";
 import {SetDetailContainer} from "./bundles/set/SetDetailContainer";
 import {PlayingContainer} from "./bundles/playing/PlayingContainer";
+import {AndroidAppPage} from "./bundles/android/AndroidAppPage";
 import {LastGoodVotedContainer} from "./bundles/lastgood/LastGoodVotedContainer";
 import {FilterEditorContainer} from "./bundles/filtereditor/FilterEditorContainer";
 import {ArtistSucheContainer} from "./bundles/artist/ArtistSucheContainer";
@@ -58,6 +59,8 @@ export const AppPageRouter = () => {
 					<Route path="/filter/:id" element={<RequireAuth><FilterPage/></RequireAuth>}/>
 					<Route path="/set/:nid" element={<RequireAuth><SetDetailPage/></RequireAuth>}/>
 					<Route path="/playing" element={<RequireAuth><PlayingContainer/></RequireAuth>}/>
+					{/* ohne Anmeldung: Download der App für neue Nutzer */}
+					<Route path="/android" element={<AndroidAppPage/>}/>
 					<Route path="/artists" element={<RequireAuth><ArtistSucheContainer/></RequireAuth>}/>
 					<Route path="/artist/:nid" element={<RequireAuth><ArtistPage/></RequireAuth>}/>
 					<Route path="/lastgood" element={<RequireAuth><LastGoodVotedContainer/></RequireAuth>}/>
