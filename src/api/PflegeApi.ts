@@ -72,6 +72,10 @@ export interface ArtistPflegeDaten {
 	lastfm_nexttry: number | null;
 	lastfm_errorcount: number | null;
 	djid: number | null;
+	/** tids aus dem Vokabular Genres */
+	genres: number[];
+	/** ähnliche Artists (Block B, aus Deezer), absteigend nach match; nur lesend */
+	similar_artists: {nid: number; name: string; match: number}[];
 }
 
 export interface ArtistAenderung {
@@ -80,7 +84,9 @@ export interface ArtistAenderung {
 	artisttype?: "normal" | "blacklisted";
 	country?: string;
 	lastfm_artistname?: string;
-	/** Abgleich mit Last.fm beim nächsten Lauf von Block B */
+	/** ersetzt die Genres des Artists (tids aus dem Vokabular Genres) */
+	genres?: number[];
+	/** Abgleich (Deezer/MusicBrainz) beim nächsten Lauf von Block B */
 	abgleich?: boolean;
 }
 

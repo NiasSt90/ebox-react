@@ -1,8 +1,11 @@
 import {useEffect, useState} from "react";
+import {Link} from "react-router";
 import {
-	Alert, Autocomplete, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
-	Stack, Switch, TextField
+	Alert, Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
+	FormControlLabel, Stack, Switch, TextField, Typography
 } from "@mui/material";
+import {EBoxGenreTerm} from "../../hooks/types";
+import {useJunkiesService} from "../../hooks/useJunkiesService";
 import {usePflege} from "../../hooks/usePflege";
 import {ArtistAenderung, ArtistPflegeDaten} from "../../api/PflegeApi";
 import {fehlerAufteilen} from "./pflegeModel";
@@ -13,7 +16,10 @@ interface Props {
 	onGespeichert?(artist: ArtistPflegeDaten): void;
 }
 
-const ARTIST_FELDER = ["name", "aliases", "artisttype", "country", "lastfm_artistname"];
+const ARTIST_FELDER = ["name", "aliases", "artisttype", "country", "lastfm_artistname", "genres"];
+
+const gleicheMenge = (a: number[], b: number[]) =>
+	[...new Set(a)].sort((x, y) => x - y).join(",") === [...new Set(b)].sort((x, y) => x - y).join(",");
 
 /** nur geänderte Felder für artistbearbeiten */
 export const artistAenderungen = (alt: ArtistPflegeDaten, neu: ArtistPflegeDaten): ArtistAenderung => {
@@ -23,12 +29,15 @@ export const artistAenderungen = (alt: ArtistPflegeDaten, neu: ArtistPflegeDaten
 	if (neu.artisttype !== alt.artisttype) a.artisttype = neu.artisttype === "blacklisted" ? "blacklisted" : "normal";
 	if (neu.country.trim() !== alt.country) a.country = neu.country.trim();
 	if (neu.lastfm_artistname.trim() !== alt.lastfm_artistname) a.lastfm_artistname = neu.lastfm_artistname.trim();
+	if (!gleicheMenge(neu.genres ?? [], alt.genres ?? [])) a.genres = neu.genres;
 	return a;
 };
 
-/** Artist-Dialog (Admin): Name, Aliases, Blacklist, Land, Last.fm-Name, Abgleich auslösen. */
+/** Artist-Dialog (Admin): Name, Aliases, Blacklist, Land, Last.fm-Name, Genres, ähnliche Artists (lesend), Abgleich auslösen. */
 export const ArtistDialog = ({nid, onClose, onGespeichert}: Props) => {
 	const pflege = usePflege();
+	const junkies = useJunkiesService();
+	const [genreTerme, setGenreTerme] = useState<EBoxGenreTerm[]>([]);
 	const [ausgang, setAusgang] = useState<ArtistPflegeDaten | null>(null);
 	const [d, setD] = useState<ArtistPflegeDaten | null>(null);
 	const [fehler, setFehler] = useState<Record<string, string>>({});
@@ -46,6 +55,9 @@ export const ArtistDialog = ({nid, onClose, onGespeichert}: Props) => {
 				}
 			})
 			.catch((e: Error) => aktuell && setAllgemein(e.message));
+		junkies.genres()
+			.then(terme => aktuell && setGenreTerme((terme as EBoxGenreTerm[]).filter(t => t.vocabulary === "genre")))
+			.catch(() => undefined);
 		return () => {
 			aktuell = false;
 		};
@@ -65,7 +77,7 @@ export const ArtistDialog = ({nid, onClose, onGespeichert}: Props) => {
 				} else {
 					setAusgang(artist);
 					setD(d => d && {...d, lastfm_nexttry: artist.lastfm_nexttry});
-					setHinweis("Abgleich angestoßen – er läuft beim nächsten Durchgang mit Last.fm.");
+					setHinweis("Abgleich angestoßen – er läuft beim nächsten Durchgang mit Deezer und MusicBrainz.");
 				}
 			})
 			.catch(e => {
@@ -112,6 +124,23 @@ export const ArtistDialog = ({nid, onClose, onGespeichert}: Props) => {
 						   onChange={e => setD({...d, lastfm_artistname: e.target.value})}
 						   error={Boolean(fehler.lastfm_artistname)}
 						   helperText={fehler.lastfm_artistname ?? (d.lastfm_errorcount ? `${d.lastfm_errorcount} Fehler beim Abgleich` : undefined)}/>
+				<Autocomplete multiple options={genreTerme} getOptionLabel={g => g.name}
+							  isOptionEqualToValue={(a, b) => a.tid === b.tid}
+							  value={(d.genres ?? []).map(tid => genreTerme.find(g => g.tid === tid)
+								  ?? {tid, vid: 0, vocabulary: "genre" as const, name: "#" + tid, parent: 0, weight: 0})}
+							  onChange={(_e, wert) => setD({...d, genres: wert.map(g => g.tid)})}
+							  renderInput={params => <TextField {...params} label="Genres" error={Boolean(fehler.genres)}
+																helperText={fehler.genres ?? "Sets mit „Genres vom Artist“ übernehmen sie bei der Neuerkennung"}/>}/>
+				<Box data-testid="artist-aehnliche">
+					<Typography variant="caption" color="text.secondary">Ähnliche Artists (aus dem Abgleich)</Typography>
+					{(d.similar_artists ?? []).length === 0
+						? <Typography variant="body2" color="text.secondary">keine</Typography>
+						: <Box sx={{display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.5}}>
+							{(d.similar_artists ?? []).map(a =>
+								<Chip key={a.nid} size="small" clickable component={Link} to={"/artist/" + a.nid} onClick={onClose}
+									  label={`${a.name} ${Math.round(a.match * 100)} %`}/>)}
+						</Box>}
+				</Box>
 			</Stack>}
 		</DialogContent>
 		<DialogActions>
