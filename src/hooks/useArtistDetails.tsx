@@ -52,16 +52,20 @@ interface Props {
 }
 
 export const useArtistDetails = ({artists}:Props):EBoxArtist[] => {
+
 	const artistService = useArtistService();
 	const [artistDetails, setArtistDetails] = useState<EBoxArtist[]>([] as EBoxArtist[]);
 
 	useEffect(() => {
 		let mounted = true;
-		artists.map(artistID =>
+		// Reihenfolge wie vom Backend (Haupt-DJ zuerst), nicht wie die Antworten ankommen
+		const geladen: (EBoxArtist | undefined)[] = artists.map(() => undefined);
+		artists.forEach((artistID, i) =>
 				artistService.artistInfo(artistID).then((artistInfo) => {
 					const data = artistAusInfo(artistInfo);
-					if (mounted) {
-						if (data) setArtistDetails((curData) => [...curData && [...curData], data]);
+					if (mounted && data) {
+						geladen[i] = data;
+						setArtistDetails(geladen.filter((a): a is EBoxArtist => a !== undefined));
 					}
 				})
 		)
