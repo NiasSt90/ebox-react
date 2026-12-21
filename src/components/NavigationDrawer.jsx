@@ -14,7 +14,7 @@ import MoreIcon from "@mui/icons-material/MoreVert";
 import {NavigationListContainer} from "./NavigationListContainer";
 import UserInfo from "./UserInfo";
 import {useAtom} from "jotai";
-import {darkStateAtom, pageTitleAtom, showToolbarSearchAtom, toolbarSearchInputAtom} from "../context/atoms";
+import {darkStateAtom, pageTitleAtom, toolbarSuchePlatzhalterAtom, toolbarSearchInputAtom} from "../context/atoms";
 import Brightness4 from "@mui/icons-material/Brightness4";
 import Brightness7 from "@mui/icons-material/Brightness7";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
@@ -101,7 +101,7 @@ export default function PersistentDrawerLeft(props) {
 	const theme = useTheme();
 	const [open, setOpen] = useState(false);
 	const [pageTitle] = useAtom(pageTitleAtom);
-	const [showToolbarSearch] = useAtom(showToolbarSearchAtom);
+	const [suchePlatzhalter] = useAtom(toolbarSuchePlatzhalterAtom);
 	const [,setToolbarSearchInput] = useAtom(toolbarSearchInputAtom);
 	const [darkState,setDarkState] = useAtom(darkStateAtom);
 	const serviceWorker = useServiceWorker();
@@ -128,7 +128,8 @@ export default function PersistentDrawerLeft(props) {
 						</IconButton>
 
 						<Typography sx={styles.title} variant="h6" noWrap>{pageTitle}</Typography>
-						{showToolbarSearch && <ToolbarSearch onSearch={setToolbarSearchInput}/>}
+						{suchePlatzhalter !== null &&
+						 <ToolbarSearch key={suchePlatzhalter} platzhalter={suchePlatzhalter} onSearch={setToolbarSearchInput}/>}
 						<Box sx={{flexGrow: 1}}/>
 
 						<Box sx={styles.sectionDesktop}>

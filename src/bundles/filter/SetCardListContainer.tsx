@@ -2,7 +2,8 @@ import {useEffect, useState} from "react";
 import {useParams} from "react-router";
 import {useJunkiesService} from "../../hooks/useJunkiesService";
 import {useAtom} from "jotai";
-import {pageTitleAtom, toolbarSearchInputAtom} from "../../context/atoms";
+import {pageTitleAtom} from "../../context/atoms";
+import {useToolbarSuche} from "../../hooks/useToolbarSuche";
 import {SetCardList} from "./SetCardList";
 import {EBoxFilter, EBoxSearchParams, EBoxSet} from "../../hooks/types";
 import {Button} from "@mui/material";
@@ -18,12 +19,13 @@ export const SetCardListContainer = () => {
 	const [ sets, setSets ] = useState<EBoxSet[]>([] as EBoxSet[])
 	const [ filterDefinition, setFilterDefinition ] = useState<EBoxFilter|undefined>();
 	const [ , setPageTitle] = useAtom(pageTitleAtom);
-	const [ toolbarSearchInput ] = useAtom<string>(toolbarSearchInputAtom);
 	const [ searchParams, setSearchParams ] = useState<EBoxSearchParams>({filterid:id, page:0});
 
 	const loadNextPage = () => {
 		setSearchParams({...searchParams, page: searchParams.page + 1});
 	}
+
+	const toolbarSearchInput = useToolbarSuche(filterDefinition ? `In Filter ${filterDefinition.filtername} suchen…` : "Im Filter suchen…");
 
 	useEffect(() => {
 		console.log("Load FilterDEF for Filter", id);

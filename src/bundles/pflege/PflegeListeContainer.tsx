@@ -6,6 +6,7 @@ import {mapFromJsonSet, useJunkiesService} from "../../hooks/useJunkiesService";
 import {usePflege} from "../../hooks/usePflege";
 import {EBoxSet} from "../../hooks/types";
 import {SetCardList} from "../filter/SetCardList";
+import {setsFiltern, useToolbarSuche} from "../../hooks/useToolbarSuche";
 
 export type PflegeListe = "meine" | "deaktiviert";
 
@@ -21,6 +22,8 @@ export const PflegeListeContainer = ({liste}: { liste: PflegeListe }) => {
 	const [, setPageTitle] = useAtom(pageTitleAtom);
 	const [sets, setSets] = useState<EBoxSet[]>([]);
 	const [fehler, setFehler] = useState<string | undefined>();
+	// höchstens 500 Sets, alle geladen: Suche im Browser
+	const suche = useToolbarSuche(liste === "meine" ? "In meinen Sets suchen…" : "In deaktivierten Sets suchen…");
 
 	useEffect(() => setPageTitle(TITEL[liste]), [liste, setPageTitle]);
 	useEffect(() => {
@@ -37,6 +40,6 @@ export const PflegeListeContainer = ({liste}: { liste: PflegeListe }) => {
 
 	return <>
 		{fehler && <Alert severity="error">{fehler}</Alert>}
-		<SetCardList sets={sets} title={TITEL[liste]} onNextPage={() => undefined}/>
+		<SetCardList sets={setsFiltern(sets, suche)} title={TITEL[liste]} onNextPage={() => undefined}/>
 	</>;
 };

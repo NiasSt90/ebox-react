@@ -44,7 +44,8 @@ const styles = {
 	}),
 };
 
-export const ToolbarSearch = ({onSearch}) => {
+/** platzhalter: je Seite (useToolbarSuche); der Aufrufer setzt key={platzhalter}, damit das Feld je Seite leer beginnt */
+export const ToolbarSearch = ({onSearch, platzhalter}) => {
 	const [value, setValue] = useState("");
 
 	const debounce = useDebounce();
@@ -62,7 +63,7 @@ export const ToolbarSearch = ({onSearch}) => {
 	return <>
 		<Box sx={styles.search}>
 			<Box sx={styles.searchIcon}><SearchIcon/></Box>
-			<InputBase value={value} placeholder="Sets Suchen…"
+			<InputBase value={value} inputProps={{"aria-label": platzhalter}} placeholder={platzhalter}
 						  sx={styles.input}
 						  onChange={debouncedSearchInputHandler}
 						  endAdornment={<ClearIcon htmlColor={"white"} onClick={clearSearchInput}/>}/>

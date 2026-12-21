@@ -31,7 +31,8 @@ export const playlistStateAtom = atom<PlaylistState>({
 });
 
 export const pageTitleAtom = atom("Home");
-export const showToolbarSearchAtom = atom(true);
+/** Platzhalter der Toolbar-Suche; null = keine Suche auf dieser Seite (siehe useToolbarSuche) */
+export const toolbarSuchePlatzhalterAtom = atom<string | null>(null);
 export const toolbarSearchInputAtom = atom("");
 export const darkStateAtom = atom(false);
 /** wird nach Anlegen/Ändern/Löschen eines Filters erhöht, damit das Menü neu lädt */

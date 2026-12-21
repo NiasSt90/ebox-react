@@ -1,4 +1,5 @@
-import {useEffect, useState} from "react";
+import {useEffect} from "react";
+import {useSuchListe, useToolbarSuche} from "../../hooks/useToolbarSuche";
 import {useAtom} from "jotai";
 import {pageTitleAtom} from "../../context/atoms";
 import {useJunkiesService} from "../../hooks/useJunkiesService";
@@ -16,15 +17,10 @@ export const zuletztGutHinweis = (set: EBoxSet): string | undefined => {
 export const LastGoodVotedContainer = () => {
 	const junkies = useJunkiesService();
 	const [, setPageTitle] = useAtom(pageTitleAtom);
-	const [sets, setSets] = useState<EBoxSet[]>([]);
-	const [page, setPage] = useState(0);
+	const suche = useToolbarSuche("In zuletzt gut bewerteten suchen…");
+	const {sets, weiter} = useSuchListe((s, page) => junkies.setlist({votings: VOTINGS_ZULETZT_GUT, page, s}), suche);
 
 	useEffect(() => setPageTitle("Zuletzt gut bewertet"), [setPageTitle]);
-	useEffect(() => {
-		junkies.setlist({votings: VOTINGS_ZULETZT_GUT, page})
-			.then(neu => setSets(alt => page === 0 ? neu : [...alt, ...neu]));
-	}, [junkies, page]);
 
-	return <SetCardList sets={sets} title="Zuletzt gut bewertet" hinweis={zuletztGutHinweis}
-							  onNextPage={() => setPage(p => p + 1)}/>;
+	return <SetCardList sets={sets} title="Zuletzt gut bewertet" hinweis={zuletztGutHinweis} onNextPage={weiter}/>;
 }

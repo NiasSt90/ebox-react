@@ -9,8 +9,9 @@ import {ArtistDialog} from "../pflege/ArtistDialog";
 import {pageTitleAtom} from "../../context/atoms";
 import {useJunkiesService} from "../../hooks/useJunkiesService";
 import {artistAusInfo, useArtistService} from "../../hooks/useArtistDetails";
-import {EBoxArtist, EBoxSet} from "../../hooks/types";
+import {EBoxArtist} from "../../hooks/types";
 import {SetCardList} from "../filter/SetCardList";
+import {useSuchListe, useToolbarSuche} from "../../hooks/useToolbarSuche";
 import {ArtistKopf} from "./ArtistKopf";
 
 /** So viele ähnliche Artists werden nachgeschlagen und angezeigt. */
@@ -25,8 +26,6 @@ export const ArtistContainer = () => {
 	// null: lädt, undefined: gibt es nicht
 	const [artist, setArtist] = useState<EBoxArtist | null | undefined>(null);
 	const [aehnliche, setAehnliche] = useState<EBoxArtist[]>([]);
-	const [sets, setSets] = useState<EBoxSet[]>([]);
-	const [page, setPage] = useState(0);
 	const pflege = usePflege();
 	const [bearbeiten, setBearbeiten] = useState(false);
 	const [version, setVersion] = useState(0);
@@ -49,13 +48,9 @@ export const ArtistContainer = () => {
 	}, [artist, artistService]);
 
 	const djid = artist?.djid;
-	useEffect(() => {
-		if (!djid) {
-			return;
-		}
-		junkies.setlist({djs: [djid], page})
-			.then(neu => setSets(alt => page === 0 ? neu : [...alt, ...neu]));
-	}, [junkies, djid, page]);
+	const suche = useToolbarSuche(artist ? `In Sets von ${artist.name} suchen…` : "In Sets suchen…");
+	const {sets, weiter} = useSuchListe((s, page) => djid ? junkies.setlist({djs: [djid], page, s}) : Promise.resolve([]),
+		suche, djid);
 
 	if (artist === null) {
 		return null;
@@ -71,6 +66,6 @@ export const ArtistContainer = () => {
 			sessionStorage.removeItem("artist_" + nid);
 			setVersion(v => v + 1);
 		}}/>}
-		<SetCardList sets={sets} title={`Sets von ${artist.name}`} onNextPage={() => setPage(p => p + 1)}/>
+		<SetCardList sets={sets} title={`Sets von ${artist.name}`} onNextPage={weiter}/>
 	</Box>;
 }
