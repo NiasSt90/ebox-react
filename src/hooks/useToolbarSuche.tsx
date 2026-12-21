@@ -35,13 +35,11 @@ export function useSuchListe(laden: (s: string, page: number) => Promise<EBoxSet
 	const [abfrage, setAbfrage] = useState({s, schluessel, seiten: 1});
 	const [seiten, setSeiten] = useState<(EBoxSet[] | undefined)[]>([]);
 	const aktuell = useRef(abfrage);
-	const geladen = useRef(0);
 
 	if (abfrage.s !== s || abfrage.schluessel !== schluessel) {
 		// neue Suche: im selben Render umstellen, damit nichts von der alten Liste stehen bleibt
 		const neu = {s, schluessel, seiten: 1};
 		aktuell.current = neu;
-		geladen.current = 0;
 		setAbfrage(neu);
 		setSeiten([]);
 	}
@@ -53,7 +51,6 @@ export function useSuchListe(laden: (s: string, page: number) => Promise<EBoxSet
 			if (aktuell.current.s !== meine.s || aktuell.current.schluessel !== meine.schluessel) {
 				return;
 			}
-			geladen.current = Math.max(geladen.current, seite + 1);
 			setSeiten(alt => {
 				const kopie = [...alt];
 				kopie[seite] = neu ?? [];
@@ -65,6 +62,7 @@ export function useSuchListe(laden: (s: string, page: number) => Promise<EBoxSet
 	}, [abfrage]);
 
 	const sets = seiten.flatMap(seite => seite ?? []);
+	const geladen = seiten[0] !== undefined;
 	const weiter = () => {
 		const vollstaendig = seiten.length === abfrage.seiten && seiten.every(seite => seite !== undefined);
 		if (vollstaendig && (seiten[seiten.length - 1]?.length ?? 0) > 0) {
@@ -75,7 +73,7 @@ export function useSuchListe(laden: (s: string, page: number) => Promise<EBoxSet
 			});
 		}
 	};
-	return {sets, weiter};
+	return {sets, weiter, geladen};
 }
 
 /** Suche im Browser über eine schon vollständig geladene Liste (Titel enthält alle Wörter, ohne Groß/klein). */

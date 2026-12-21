@@ -49,7 +49,7 @@ export const ArtistContainer = () => {
 
 	const djid = artist?.djid;
 	const suche = useToolbarSuche(artist ? `In Sets von ${artist.name} suchen…` : "In Sets suchen…");
-	const {sets, weiter} = useSuchListe((s, page) => djid ? junkies.setlist({djs: [djid], page, s}) : Promise.resolve([]),
+	const {sets, weiter, geladen} = useSuchListe((s, page) => djid ? junkies.setlist({djs: [djid], page, s}) : Promise.resolve([]),
 		suche, djid);
 
 	if (artist === null) {
@@ -66,6 +66,6 @@ export const ArtistContainer = () => {
 			sessionStorage.removeItem("artist_" + nid);
 			setVersion(v => v + 1);
 		}}/>}
-		<SetCardList sets={sets} title={`Sets von ${artist.name}`} onNextPage={weiter}/>
+		<SetCardList sets={sets} title={`Sets von ${artist.name}`} onNextPage={weiter} suche={suche} geladen={geladen}/>
 	</Box>;
 }

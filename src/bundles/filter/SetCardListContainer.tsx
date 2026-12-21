@@ -3,9 +3,9 @@ import {useParams} from "react-router";
 import {useJunkiesService} from "../../hooks/useJunkiesService";
 import {useAtom} from "jotai";
 import {pageTitleAtom} from "../../context/atoms";
-import {useToolbarSuche} from "../../hooks/useToolbarSuche";
+import {useSuchListe, useToolbarSuche} from "../../hooks/useToolbarSuche";
 import {SetCardList} from "./SetCardList";
-import {EBoxFilter, EBoxSearchParams, EBoxSet} from "../../hooks/types";
+import {EBoxFilter} from "../../hooks/types";
 import {Button} from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import {Link} from "react-router";
@@ -16,16 +16,10 @@ export const SetCardListContainer = () => {
 	const junkiesApi = useJunkiesService()
 	const auth = useAuthService()
 	const id = Number(useParams().id)
-	const [ sets, setSets ] = useState<EBoxSet[]>([] as EBoxSet[])
 	const [ filterDefinition, setFilterDefinition ] = useState<EBoxFilter|undefined>();
 	const [ , setPageTitle] = useAtom(pageTitleAtom);
-	const [ searchParams, setSearchParams ] = useState<EBoxSearchParams>({filterid:id, page:0});
-
-	const loadNextPage = () => {
-		setSearchParams({...searchParams, page: searchParams.page + 1});
-	}
-
-	const toolbarSearchInput = useToolbarSuche(filterDefinition ? `In Filter ${filterDefinition.filtername} suchen…` : "Im Filter suchen…");
+	const suche = useToolbarSuche(filterDefinition ? `In Filter ${filterDefinition.filtername} suchen…` : "Im Filter suchen…");
+	const {sets, weiter, geladen} = useSuchListe((s, page) => junkiesApi.setlist({filterid: id, page, s}), suche, id);
 
 	useEffect(() => {
 		console.log("Load FilterDEF for Filter", id);
@@ -38,22 +32,8 @@ export const SetCardListContainer = () => {
 		})
 	}, [junkiesApi,id,setPageTitle])
 
-	useEffect( ()=> {
-		console.log("START NEW SEARCH",toolbarSearchInput)
-		setSets(() => []);
-		setSearchParams(() => { return {filterid:id, page:0, s:toolbarSearchInput}});
-	}, [id,toolbarSearchInput]);
-
-	useEffect(() => {
-		//TODO: HACK damit beim Start nicht doppelt gesucht wird (dieser und obiger Hook) suchen wir erst nachdem
-		// "s" mit "toolbarSearchInput" befüllt wurde durch obigen Hook...
-		if (searchParams.s !== undefined) {
-			console.log("FETCH NEXT:", searchParams)
-			junkiesApi.setlist(searchParams).then(res => setSets([...sets, ...res]));
-		}
-	}, [searchParams])
-
 	const bearbeiten = filterDefinition && darfAendern(filterDefinition.is_preset === true, istAdmin(auth.user)) &&
 		<Button size="small" startIcon={<EditIcon/>} component={Link} to={`/filter/${id}/bearbeiten`}>Bearbeiten</Button>;
-	return <SetCardList sets={sets} filter={filterDefinition} kopfAktion={bearbeiten} onNextPage={loadNextPage}/>
+	return <SetCardList sets={sets} filter={filterDefinition} kopfAktion={bearbeiten} onNextPage={weiter}
+						suche={suche} geladen={geladen}/>
 }

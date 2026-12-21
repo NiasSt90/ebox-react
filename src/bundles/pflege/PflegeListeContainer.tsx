@@ -20,7 +20,7 @@ export const PflegeListeContainer = ({liste}: { liste: PflegeListe }) => {
 	const junkies = useJunkiesService();
 	const pflege = usePflege();
 	const [, setPageTitle] = useAtom(pageTitleAtom);
-	const [sets, setSets] = useState<EBoxSet[]>([]);
+	const [sets, setSets] = useState<EBoxSet[] | undefined>();
 	const [fehler, setFehler] = useState<string | undefined>();
 	// höchstens 500 Sets, alle geladen: Suche im Browser
 	const suche = useToolbarSuche(liste === "meine" ? "In meinen Sets suchen…" : "In deaktivierten Sets suchen…");
@@ -40,6 +40,7 @@ export const PflegeListeContainer = ({liste}: { liste: PflegeListe }) => {
 
 	return <>
 		{fehler && <Alert severity="error">{fehler}</Alert>}
-		<SetCardList sets={setsFiltern(sets, suche)} title={TITEL[liste]} onNextPage={() => undefined}/>
+		<SetCardList sets={setsFiltern(sets ?? [], suche)} title={TITEL[liste]} onNextPage={() => undefined}
+					 suche={suche} geladen={sets !== undefined}/>
 	</>;
 };

@@ -24,3 +24,18 @@ test("nach dem Filtern zeigt jede Karte ihr eigenes Set", () => {
 test("doppelte Sets bekommen eigene keys", () => {
 	expect(kartenSchluessel([set(1, "a"), set(2, "b"), set(1, "a")])).toEqual(["1", "2", "1-2"]);
 });
+
+test("Suche steht in der Überschrift, leeres Ergebnis mit Meldung", () => {
+	const {rerender} = render(<SetCardList sets={[]} title="Sets von nova kestrel" suche="deep" geladen={false}
+													onNextPage={() => undefined}/>);
+	expect(screen.getByRole("heading")).toHaveTextContent("Sets von nova kestrel mit „deep“");
+	expect(screen.queryByText(/Keine Sets/)).toBeNull();
+	rerender(<SetCardList sets={[]} title="Sets von nova kestrel" suche="deep" geladen onNextPage={() => undefined}/>);
+	expect(screen.getByText("Keine Sets mit „deep“ gefunden.")).toBeInTheDocument();
+});
+
+test("ohne Suche weder Zusatz noch Meldung", () => {
+	render(<SetCardList sets={[]} title="Zuletzt gut bewertet" suche=" " onNextPage={() => undefined}/>);
+	expect(screen.getByRole("heading")).toHaveTextContent(/^Zuletzt gut bewertet$/);
+	expect(screen.queryByText(/Keine Sets/)).toBeNull();
+});

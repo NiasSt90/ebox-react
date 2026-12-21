@@ -18,9 +18,10 @@ export const LastGoodVotedContainer = () => {
 	const junkies = useJunkiesService();
 	const [, setPageTitle] = useAtom(pageTitleAtom);
 	const suche = useToolbarSuche("In zuletzt gut bewerteten suchen…");
-	const {sets, weiter} = useSuchListe((s, page) => junkies.setlist({votings: VOTINGS_ZULETZT_GUT, page, s}), suche);
+	const {sets, weiter, geladen} = useSuchListe((s, page) => junkies.setlist({votings: VOTINGS_ZULETZT_GUT, page, s}), suche);
 
 	useEffect(() => setPageTitle("Zuletzt gut bewertet"), [setPageTitle]);
 
-	return <SetCardList sets={sets} title="Zuletzt gut bewertet" hinweis={zuletztGutHinweis} onNextPage={weiter}/>;
+	return <SetCardList sets={sets} title="Zuletzt gut bewertet" hinweis={zuletztGutHinweis} onNextPage={weiter}
+							  suche={suche} geladen={geladen}/>;
 }

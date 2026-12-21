@@ -1,4 +1,4 @@
-import {Grid, Stack} from "@mui/material";
+import {Alert, Grid, Stack} from "@mui/material";
 import {ReactNode} from "react";
 import {SetCardContainer} from "./SetCardContainer";
 import {Waypoint} from "react-waypoint";
@@ -14,6 +14,10 @@ interface Props {
 	/** z. B. „Bearbeiten“ neben der Überschrift */
 	kopfAktion?: ReactNode;
 	onNextPage():void;
+	/** Suchtext der Toolbar: steht in der Überschrift, und bei leerem Ergebnis „Keine Sets mit … gefunden.“ */
+	suche?: string;
+	/** erste Seite da; vorher keine Leer-Meldung */
+	geladen?: boolean;
 }
 
 /** React-keys je Set: nid, ein doppeltes Set (z. B. über zwei Seiten) bekommt zusätzlich seine Position. */
@@ -26,13 +30,16 @@ export const kartenSchluessel = (sets: EBoxSet[]): string[] => {
 	});
 };
 
-export const SetCardList = ({sets, filter, title, hinweis, kopfAktion, onNextPage}:Props) => {
+export const SetCardList = ({sets, filter, title, hinweis, kopfAktion, onNextPage, suche, geladen = true}:Props) => {
 	const schluessel = kartenSchluessel(sets ?? []);
+	const gesucht = suche?.trim();
 	return <>
 		<Stack direction="row" spacing={2} sx={{alignItems: "center"}}>
-			<h3>{title ?? <>Sets im Filter {filter && filter.filtername}</>}</h3>
+			<h3>{title ?? <>Sets im Filter {filter && filter.filtername}</>}{gesucht && <> mit „{gesucht}“</>}</h3>
 			{kopfAktion}
 		</Stack>
+		{gesucht && geladen && (sets ?? []).length === 0 &&
+				<Alert severity="info" sx={{mb: 2}}>Keine Sets mit „{gesucht}“ gefunden.</Alert>}
 		<Grid container spacing={3} sx={{justifyContent: "space-evenly", alignItems: "stretch"}}>
 			{sets && sets.map((set, i) =>
 					// MUI-Grid setzt min-width: 0; ohne "auto" schrumpfen die Karten unter ihre feste Breite, statt umzubrechen.
