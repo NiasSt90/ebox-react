@@ -39,12 +39,15 @@ export const junkiesApi = (authTokenSupplier) => {
 		return fetch(url, options)
 				.then(async response => {
 					if (!response.ok) {
-						throw new Error(await response.text());
+						// Status mitgeben: 401/403 ohne Anmeldung sind kein Fehler für die Anzeige (useJunkiesService)
+						const fehler = new Error((await response.text()) || `HTTP ${response.status}`);
+						fehler.status = response.status;
+						throw fehler;
 					}
 					return response;
 				})
 				.catch(err => {
-					throw new Error(err);
+					throw err instanceof Error ? err : new Error(String(err));
 				});
 	};
 

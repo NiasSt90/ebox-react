@@ -109,14 +109,19 @@ export const useJunkiesService = (): JunkiesService => {
     const [user] = useAtom(userAtom);
     const [, setLoading] = useAtom(loadingAtom);
     const [, setNotifyMessage] = useAtom(notifyMessageAtom);
-    const showError = useCallback((error: Error) => {
+    const angemeldet = Boolean(user?.token);
+    const showError = useCallback((error: Error & {status?: number}) => {
         console.log(error);
+        if (!angemeldet && (error.status === 401 || error.status === 403)) {
+            // ohne Anmeldung (ebox-backend mit anonym-lesen=false): kein Alert, die Seite führt zum Login
+            return;
+        }
         setNotifyMessage({
             message: error.message,
             severity: "error",
             autohide: 10000
         } as NotifyMessage)
-    }, [setNotifyMessage]);
+    }, [setNotifyMessage, angemeldet]);
 
     return useMemo(() => {
         return {

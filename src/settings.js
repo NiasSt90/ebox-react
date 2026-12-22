@@ -6,4 +6,5 @@ const settings = {
 };
 export default settings;
 
-export const appVersion = "ElectroBox@Web v" + (import.meta.env.VITE_GIT_SHA || 'unknown')+''
+// kurze Git-Revision (7 Zeichen wie git log --oneline); die volle SHA sprengt den Kopf des Nav-Drawers
+export const appVersion = "ElectroBox@Web v" + (import.meta.env.VITE_GIT_SHA || 'unknown').slice(0, 7)
