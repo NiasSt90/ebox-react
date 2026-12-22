@@ -1,5 +1,6 @@
 import {ChangeEvent, useState} from "react";
 import {
+	Alert,
 	Avatar,
 	Box,
 	Button,
@@ -55,6 +56,11 @@ interface Props {
 
 const datumZeit = (d: Date) => d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 
+/** deaktiviert (status 0); unfertige Sets (noch nie veröffentlicht) gelten nicht als deaktiviert */
+export const istDeaktiviert = (set: EBoxSet) => set.status === 0 && !set.pflege?.unfertig;
+
+const gueltig = (d: Date) => !Number.isNaN(d.getTime()) && d.getTime() > 0;
+
 const dauer = (set: EBoxSet) => {
 	const h = set.duration.getUTCHours();
 	const m = set.duration.getUTCMinutes();
@@ -74,6 +80,13 @@ export const SetDetail = ({set, actions, canWrite, onArtistBearbeiten}: Props) =
 	const [kommentar, setKommentar] = useState("");
 	const [sendet, setSendet] = useState(false);
 	const artist = set.artistDetails[0];
+	const deaktiviert = istDeaktiviert(set);
+	// ohne Tracks (z. B. vom Cleanup bereinigt) gibt es nichts abzuspielen
+	const abspielbar = !deaktiviert && set.tracks.length > 0;
+	const schreibbar = canWrite && !deaktiviert;
+	const angaben = [gueltig(set.created) ? `produziert am ${set.created.toLocaleDateString()}` : undefined,
+		gueltig(set.duration) && set.duration.getTime() >= 60_000 ? dauer(set) : undefined,
+		set.tracks.length > 1 ? `${set.tracks.length} Tracks` : undefined].filter(Boolean);
 
 	const absenden = () => {
 		setSendet(true);
@@ -84,15 +97,16 @@ export const SetDetail = ({set, actions, canWrite, onArtistBearbeiten}: Props) =
 
 	// unten Platz für den fest stehenden Player
 	return <Box sx={{maxWidth: 900, mx: "auto", pb: 16}} data-testid="set-detail">
-		<Card sx={{display: "flex", flexDirection: {xs: "column", sm: "row"}}}>
+		{deaktiviert && <Alert severity="warning" sx={{mb: 2}} data-testid="deaktiviert">
+			Dieses Set ist deaktiviert: Es lässt sich nicht mehr abspielen, bookmarken oder bewerten.
+		</Alert>}
+		<Card sx={{display: "flex", ...(deaktiviert && {opacity: 0.75}), flexDirection: {xs: "column", sm: "row"}}}>
 			<CardMedia component="img" image={artist.artwork.extralarge ?? artist.artwork.large}
 						  alt={artist.name} sx={{width: {xs: "100%", sm: 250}, height: {xs: 220, sm: "auto"}, objectFit: "cover"}}/>
 			<CardContent sx={{flex: 1, minWidth: 0}}>
 				<Typography variant="h5" component="h1" sx={{overflowWrap: "anywhere"}}>{set.title}</Typography>
-				<Typography color="text.secondary" gutterBottom>
-					produziert am {set.created.toLocaleDateString()} · {dauer(set)}
-					{set.tracks.length > 1 && ` · ${set.tracks.length} Tracks`}
-				</Typography>
+				{deaktiviert && <Chip label="deaktiviert" color="warning" size="small" sx={{mb: 1}}/>}
+				{angaben.length > 0 && <Typography color="text.secondary" gutterBottom>{angaben.join(" · ")}</Typography>}
 				{set.lastheard && <Typography variant="body2" color="text.secondary">
 					zuletzt gehört am {datumZeit(set.lastheard)}
 				</Typography>}
@@ -105,14 +119,14 @@ export const SetDetail = ({set, actions, canWrite, onArtistBearbeiten}: Props) =
 						{set.genres.map(g => <Chip key={g.tid} label={g.name} size="small"/>)}
 					</Stack>}
 				<Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: "wrap", alignItems: "center", mt: 2}}>
-					<Button variant="contained" startIcon={<PlayArrowIcon/>} onClick={actions.play}>Abspielen</Button>
-					<Button startIcon={<QueueIcon/>} onClick={actions.enqueue}>Anhängen</Button>
-					{canWrite && <Tooltip title={set.bookmarked ? "Bookmark entfernen" : "Set bookmarken"}>
+					<Button variant="contained" startIcon={<PlayArrowIcon/>} onClick={actions.play} disabled={!abspielbar}>Abspielen</Button>
+					<Button startIcon={<QueueIcon/>} onClick={actions.enqueue} disabled={!abspielbar}>Anhängen</Button>
+					{schreibbar && <Tooltip title={set.bookmarked ? "Bookmark entfernen" : "Set bookmarken"}>
 						<IconButton aria-label="bookmark" onClick={actions.bookmark}>
 							<FavoriteIcon color={set.bookmarked ? "secondary" : "disabled"}/>
 						</IconButton>
 					</Tooltip>}
-					{canWrite && <ToggleButtonGroup size="small" exclusive value={set.myVote ?? null} aria-label="eigene Bewertung"
+					{schreibbar && <ToggleButtonGroup size="small" exclusive value={set.myVote ?? null} aria-label="eigene Bewertung"
 														onChange={(_e, wert: EBoxVote | null) => actions.vote(wert ?? "canceled")}>
 						<ToggleButton value="good" aria-label="gut"><ThumbUpIcon fontSize="small"/></ToggleButton>
 						<ToggleButton value="neutral" aria-label="mittel"><ThumbsUpDownIcon fontSize="small"/></ToggleButton>
@@ -142,14 +156,14 @@ export const SetDetail = ({set, actions, canWrite, onArtistBearbeiten}: Props) =
 				{set.tracks.map((track, i) =>
 					<ListItem key={track.url} disableGutters secondaryAction={<>
 						<Tooltip title="Track abspielen">
-							<IconButton edge="end" aria-label={`Track ${i + 1} abspielen`} onClick={() => actions.playTrack(track)}>
+							<span><IconButton edge="end" aria-label={`Track ${i + 1} abspielen`} disabled={deaktiviert} onClick={() => actions.playTrack(track)}>
 								<PlayArrowIcon/>
-							</IconButton>
+							</IconButton></span>
 						</Tooltip>
 						<Tooltip title="Track anhängen">
-							<IconButton edge="end" aria-label={`Track ${i + 1} anhängen`} onClick={() => actions.enqueueTrack(track)}>
+							<span><IconButton edge="end" aria-label={`Track ${i + 1} anhängen`} disabled={deaktiviert} onClick={() => actions.enqueueTrack(track)}>
 								<QueueIcon/>
-							</IconButton>
+							</IconButton></span>
 						</Tooltip>
 					</>}>
 						<ListItemText sx={{pr: 10}} primary={`${i + 1}. ${track.title}`}

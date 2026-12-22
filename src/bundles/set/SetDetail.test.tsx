@@ -71,3 +71,23 @@ test("Plays: gesamt und eigene, ohne Angabe nichts", () => {
 	rerender(<MemoryRouter><SetDetail set={set} actions={actions()} canWrite/></MemoryRouter>);
 	expect(screen.queryByTestId("plays")).toBeNull();
 });
+
+test("deaktiviertes Set: Hinweis, keine Aktionen, kein ungültiges Datum", () => {
+	const deaktiviert: EBoxSet = {...set, status: 0, tracks: [], created: new Date(Number.NaN), duration: new Date(0)};
+	render(<MemoryRouter><SetDetail set={deaktiviert} actions={actions()} canWrite/></MemoryRouter>);
+	expect(screen.getByTestId("deaktiviert")).toHaveTextContent("deaktiviert");
+	expect(screen.getByRole("button", {name: "Abspielen"})).toBeDisabled();
+	expect(screen.getByRole("button", {name: "Anhängen"})).toBeDisabled();
+	expect(screen.queryByLabelText("bookmark")).toBeNull();
+	expect(screen.queryByLabelText("eigene Bewertung")).toBeNull();
+	expect(screen.queryByText(/Invalid Date/)).toBeNull();
+	expect(screen.queryByText(/0 min/)).toBeNull();
+	expect(screen.getByTestId("comment-input")).toBeInTheDocument();
+});
+
+test("aktives Set ohne Tracks: nicht abspielbar, aber bewertbar", () => {
+	render(<MemoryRouter><SetDetail set={{...set, status: 1, tracks: []}} actions={actions()} canWrite/></MemoryRouter>);
+	expect(screen.queryByTestId("deaktiviert")).toBeNull();
+	expect(screen.getByRole("button", {name: "Abspielen"})).toBeDisabled();
+	expect(screen.getByLabelText("bookmark")).toBeEnabled();
+});

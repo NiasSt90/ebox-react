@@ -67,6 +67,9 @@ interface Props {
 
 export default function SetCard({nummer, cardData, hinweis, menue, playAction, enqueueAction, bookmarkAction}:Props) {
 	const [expanded, setExpanded] = React.useState(false);
+	// deaktiviert (status 0, nicht unfertig) oder ohne Tracks: nichts abzuspielen, Bookmark sinnlos
+	const deaktiviert = cardData.status === 0 && !cardData.pflege?.unfertig;
+	const abspielbar = !deaktiviert && cardData.tracks.length > 0;
 	const handleExpandClick = () => {
 		setExpanded(!expanded);
 	};
@@ -82,7 +85,7 @@ export default function SetCard({nummer, cardData, hinweis, menue, playAction, e
 										avatar={<Avatar aria-label="recipe" sx={styles.avatar}>{nummer}</Avatar>}
 										title={<Link component={RouterLink} to={"/set/" + cardData.nid} color="inherit" underline="hover">{cardData.title}</Link>}
 										slotProps={{title: {noWrap: true}}}
-										subheader={Number.isNaN(cardData.created.getTime()) ? "ohne Aufnahmedatum" : "produziert am " + cardData.created.toLocaleDateString()}
+										subheader={(deaktiviert ? "deaktiviert · " : "") + (Number.isNaN(cardData.created.getTime()) || cardData.created.getTime() <= 0 ? "ohne Aufnahmedatum" : "produziert am " + cardData.created.toLocaleDateString())}
 										action={menue ?? <Tooltip title="Set-Details"><IconButton aria-label="Set-Details" component={RouterLink} to={"/set/" + cardData.nid}><MoreVertIcon/></IconButton></Tooltip>}
 						/>
 
@@ -99,15 +102,15 @@ export default function SetCard({nummer, cardData, hinweis, menue, playAction, e
 						</CardContent>
 						<CardActions disableSpacing>
 							<Tooltip title={"Abspielen"}>
-								<IconButton aria-label="play/pause" onClick={playAction}><PlayArrowIcon/></IconButton>
+								<span><IconButton aria-label="play/pause" onClick={playAction} disabled={!abspielbar}><PlayArrowIcon/></IconButton></span>
 							</Tooltip>
 							<Tooltip title={"in Playlist anhängen"}>
-								<IconButton aria-label="enqueue" onClick={enqueueAction}><QueueIcon/></IconButton>
+								<span><IconButton aria-label="enqueue" onClick={enqueueAction} disabled={!abspielbar}><QueueIcon/></IconButton></span>
 							</Tooltip>
 							<Tooltip title={"Set Bookmarken"}>
-								<IconButton onClick={bookmarkAction}>
+								<span><IconButton aria-label="bookmark" onClick={bookmarkAction} disabled={deaktiviert}>
 									<FavoriteIcon color={cardData.bookmarked ? "secondary": "disabled"}/>
-								</IconButton>
+								</IconButton></span>
 							</Tooltip>
 							<IconButton
 									sx={[styles.expand, expanded && styles.expandOpen]}
